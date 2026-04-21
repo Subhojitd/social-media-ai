@@ -6,7 +6,6 @@ import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { tavily } from "@tavily/core";
 
-// Define the state map
 export const GraphState = Annotation.Root({
   messages: Annotation<BaseMessage[]>({
     reducer: (x, y) => x.concat(y),
@@ -14,9 +13,10 @@ export const GraphState = Annotation.Root({
   }),
 });
 
-// Setup Tool
 let tavilyClient: ReturnType<typeof tavily>;
-try { tavilyClient = tavily({ apiKey: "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" }); } catch (e) { /* ignore in browser build */ }
+try {
+  tavilyClient = tavily({ apiKey: process.env.TAVILY_API_KEY });
+} catch (e) {}
 
 const searchTool = tool(
   async ({ query }) => {
@@ -25,11 +25,12 @@ const searchTool = tool(
   },
   {
     name: "tavily_search_results_json",
-    description: "A search engine optimized for comprehensive, accurate, and trusted results. Useful for when you need to answer questions about current events. Input should be a search query.",
+    description:
+      "A search engine optimized for comprehensive, accurate, and trusted results. Useful for when you need to answer questions about current events. Input should be a search query.",
     schema: z.object({
       query: z.string().describe("The search query"),
     }),
-  }
+  },
 );
 const tools = [searchTool];
 const toolNode = new ToolNode(tools);
@@ -38,7 +39,7 @@ const toolNode = new ToolNode(tools);
 const model = new ChatGoogleGenerativeAI({
   model: "gemini-2.5-flash",
   temperature: 0.7,
-  apiKey: "AIzaSyDGv1vy5DqP0DPR9lP7D279d2HQ4oUW7Y0"
+  apiKey: process.env.GEMINI_API_KEY,
 }).bindTools(tools);
 
 // Define the function that calls the model
